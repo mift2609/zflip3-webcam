@@ -18,9 +18,9 @@ MODE_FILE = "/etc/zflip3-cam.mode"
 FRAME_DUMP = "/tmp/flip3-cam.rgb"
 
 MODES = {
-    "rear":      dict(dev="/dev/video4", w=2104, h=1560, bpl=2640, pix="pBAA", pat="bggr"),
-    "rear_full": dict(dev="/dev/video4", w=4208, h=3120, bpl=5264, pix="pBAA", pat="bggr"),
-    "front":     dict(dev="/dev/video1", w=1824, h=1368, bpl=2288, pix="pgAA", pat="grbg"),
+    "rear":      dict(dev="/dev/video4", w=2104, h=1560, bpl=2640, pix="pBAA", pat="bggr", rot=180),
+    "rear_full": dict(dev="/dev/video4", w=4208, h=3120, bpl=5264, pix="pBAA", pat="bggr", rot=180),
+    "front":     dict(dev="/dev/video1", w=1824, h=1368, bpl=2288, pix="pgAA", pat="grbg", rot=0),
 }
 
 
@@ -41,7 +41,7 @@ OW, OH = int(M["w"]) // 2, int(M["h"]) // 2   # unpack10 emits half-res RGB (2x2
 CMD = (
     "v4l2-ctl -d {v} --set-fmt-video=width={w},height={h},pixelformat={p} >/dev/null 2>&1; "
     "v4l2-ctl -d {v} --stream-mmap --stream-count=100000 --stream-to=- | "
-    "{u} {w} {h} {b} {d} {pat} | "
+    "ROT={rot} {u} {w} {h} {b} {d} {pat} | "
     "ffmpeg -hide_banner -loglevel error -f rawvideo -pix_fmt rgb24 "
     "-s {ow}x{oh} -framerate 10 -i - -c:v mjpeg -q:v 5 -f mjpeg -"
 )
@@ -59,7 +59,7 @@ def start_pipeline():
         proc.wait()
     subprocess.call([SETUP, MODE], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     cmd = CMD.format(v=VIDEO, u=UNPACK, w=W, h=H, b=M["bpl"], p=M["pix"], pat=M["pat"],
-                     d=FRAME_DUMP, ow=OW, oh=OH)
+                     d=FRAME_DUMP, ow=OW, oh=OH, rot=M["rot"])
     proc = subprocess.Popen(
         ["/bin/sh", "-c", cmd],
         stdout=subprocess.PIPE,
